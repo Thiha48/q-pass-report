@@ -265,9 +265,9 @@ function generateReport(
 
         content += `    - ${title}\n`;
 
-        const branch = branchInputs[index] ? .value.trim();
-        const status = statusInputs[index] ? .value.trim();
-        const progress = progressInputs[index] ? .value.trim();
+        const branch = branchInputs[index]?.value?.trim();
+        const status = statusInputs[index]?.value?.trim();
+        const progress = progressInputs[index]?.value?.trim();
 
         if (branch) {
             content += `        ● branch    - ${branch}\n`;
