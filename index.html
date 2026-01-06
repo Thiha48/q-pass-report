@@ -4,56 +4,101 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Report Form</title>
+    <title>Q-PASS Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-    <div class="header">Q-PASS</div>
-    <div class="form-container">
-        <div class="input-group">
-            <input type="text" id="name" name="name" placeholder=" " autocomplete="off" />
-            <div class="label">Reporter Name</div>
-        </div>
-        <div class="plans-section underline">
-            <div class="section-header-container">
-                <div class="section-header">Plan</div>
-                <button class="add-plan btn">+</button>
+    <div class="app-background"></div>
+    
+    <div class="main-container">
+        <header class="header">
+            <div class="logo-area">
+                <i class="fa-solid fa-file-signature"></i>
+                <h1>Q-PASS</h1>
             </div>
-            <div id="plan-list"></div>
-        </div>
-        <div class="actuals-section underline">
-            <div class="section-header-container">
-                <div class="section-header">Actual</div>
-                <button class="add-actual btn">+</button>
+            <p class="subtitle">Daily Report Generator</p>
+        </header>
+
+        <div class="form-card">
+            <div class="section-group">
+                <div class="input-wrapper floating-label">
+                    <input type="text" id="name" name="name" placeholder=" " autocomplete="off" />
+                    <label>Reporter Name</label>
+                    <i class="fa-solid fa-user input-icon"></i>
+                </div>
             </div>
-            <div id="actuals-list"></div>
-        </div>
-        <div class="nexts-section underline">
-            <div class="section-header-container">
-                <div class="section-header">Next</div>
-                <button class="add-next btn">+</button>
+
+            <div class="section-group">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-bullseye"></i> Plan</h2>
+                    <button class="btn-icon add-plan" title="Add Plan"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <div id="plan-list" class="dynamic-list"></div>
             </div>
-            <div id="next-list"></div>
-        </div>
-        <div class="problems-section underline">
-            <div class="section-header-container">
-                <div class="section-header">Problem</div>
-                <button class="add-problem btn">+</button>
+
+            <div class="section-group">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-list-check"></i> Actual</h2>
+                    <button class="btn-icon add-actual" title="Add Actual"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <div id="actuals-list" class="dynamic-list"></div>
             </div>
-            <div class="input-group" id="problem-title">
-                <input type="text" name="problem[]" readonly value="Nothing" />
+
+            <div class="section-group">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-forward"></i> Next</h2>
+                    <button class="btn-icon add-next" title="Add Next"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <div id="next-list" class="dynamic-list"></div>
             </div>
-            <div id="problems-list"></div>
+
+            <div class="section-group">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-triangle-exclamation"></i> Problem</h2>
+                    <button class="btn-icon add-problem" title="Add Problem"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <div id="problems-list" class="dynamic-list"></div>
+                <div id="no-problems-msg" class="empty-state">
+                    <span>Current Status: <strong>Nothing</strong></span>
+                </div>
+            </div>
+
+            <button class="submit-btn" id="submit">
+                <span>Generate Report</span>
+                <i class="fa-solid fa-download"></i>
+            </button>
         </div>
-        <button class="submit-btn" id="submit">Submit</button>
-    </div>
-    <footer class="footer-container">
-        <div class="footer">
-            <div>Powered by Q-PASS <span id="footer-year"></span></div>
+
+        <footer class="footer">
+        Powered by Q-PASS &copy;<span id="footer-year"></span>
+        </footer>
+
+        <div id="confirm-modal" class="modal-overlay">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-clipboard-check"></i> Confirm Report</h3>
+                    <button class="btn-icon remove" id="close-modal-x"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                
+                <div class="modal-body">
+                    <p class="modal-instruction">Please review your report data below:</p>
+                    <div id="modal-preview-content" class="report-preview">
+                        </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn-secondary" id="cancel-btn">Back to Edit</button>
+                    <button class="btn-primary" id="confirm-download-btn">
+                        <i class="fa-solid fa-download"></i> Confirm & Download
+                    </button>
+                </div>
+            </div>
         </div>
-    </footer>
-    <script src="./script.js"></script>
-</body>
+
+        </div> <script src="./script.js"></script>
+    </body>
 
 </html>
