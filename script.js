@@ -4,6 +4,27 @@
     const PARTIALS = ["login", "morning", "daily"];
     const MAX_ITEMS = 7;
     const MAX_PROGRESS_ITEMS = 3;
+    const DATA_VERSION = 1;
+    const SS_TOKEN = "qp_token";
+
+    function setAppLoading(active) {
+        const el = document.getElementById("app-loading");
+        if (el) {
+            el.classList.toggle("is-visible", !!active);
+            el.setAttribute("aria-hidden", active ? "false" : "true");
+        }
+        document.body.style.overflow = active ? "hidden" : "";
+    }
+
+    function authFetch(input, init) {
+        init = init || {};
+        const headers = new Headers(init.headers || {});
+        const token = sessionStorage.getItem(SS_TOKEN);
+        if (token) {
+            headers.set("Authorization", "Bearer " + token);
+        }
+        return fetch(input, Object.assign({}, init, { headers: headers }));
+    }
 
     async function loadPartials() {
         const anchor = document.getElementById("page-choose");
@@ -25,6 +46,8 @@
 
     let pages = {};
     let currentReportContent = "";
+    /** @type {"morning"|"daily"} */
+    let currentReportKind = "daily";
     let morningInitialized = false;
 
     function setGroupError(group, message) {
@@ -99,6 +122,7 @@
         .forEach(clearGroupError);
         clearBlockError(document.getElementById("daily-plan-error"));
         clearBlockError(document.getElementById("daily-plan-actual-error"));
+        clearBlockError(document.getElementById("daily-next-error"));
     }
 
     function showPage(name) {
@@ -121,10 +145,51 @@
         });
     }
 
+    function resetReportForms() {
+        clearMorningFormErrors();
+        clearDailyFormErrors();
+
+        const morningName = document.getElementById("morning-name");
+        if (morningName) morningName.value = "";
+        const morningList = document.getElementById("morning-plan-list");
+        if (morningList) {
+            morningList.innerHTML = "";
+            addMorningPlan();
+        }
+        morningInitialized = true;
+
+        const dailyName = document.querySelector('input[name="name"]');
+        if (dailyName) dailyName.value = "";
+        const planList = document.getElementById("plan-list");
+        if (planList) {
+            planList.innerHTML = "";
+            addPlanReport();
+        }
+        const actualsList = document.getElementById("actuals-list");
+        if (actualsList) {
+            actualsList.innerHTML = "";
+            addActualReport();
+        }
+        const nextList = document.getElementById("next-list");
+        if (nextList) {
+            nextList.innerHTML = "";
+            addNextReport();
+        }
+        const probList = document.getElementById("problems-list");
+        if (probList) {
+            probList.innerHTML = "";
+            updateProblemState();
+        }
+
+        currentReportContent = "";
+        toggleModal(false);
+    }
+
     function logout() {
-        sessionStorage.removeItem("qp_auth");
+        sessionStorage.removeItem(SS_TOKEN);
         const pass = document.getElementById("login-pass");
         if (pass) pass.value = "";
+        resetReportForms();
         showPage("login");
     }
 
@@ -175,7 +240,7 @@
             },
         );
 
-        if (sessionStorage.getItem("qp_auth") === "1") {
+        if (sessionStorage.getItem(SS_TOKEN)) {
             showPage("choose");
         } else {
             showPage("login");
@@ -208,8 +273,39 @@
                 ok = false;
             }
             if (!ok) return;
-            sessionStorage.setItem("qp_auth", "1");
-            showPage("choose");
+            (async function login() {
+                setAppLoading(true);
+                try {
+                    const res = await fetch("/api/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            username: u.value.trim(),
+                            password: p.value,
+                        }),
+                    });
+                    const data = await res.json().catch(function () {
+                        return {};
+                    });
+                    if (!res.ok || !data.ok || !data.token) {
+                        const msg =
+                            (data && data.error) ||
+                            (res.status === 401
+                                ? "Invalid username or password."
+                                : "Login failed.");
+                        setNameFieldError(uG, uErr, msg);
+                        setNameFieldError(pG, pErr, msg);
+                        return;
+                    }
+                    sessionStorage.setItem(SS_TOKEN, data.token);
+                    resetReportForms();
+                    showPage("choose");
+                } catch (err) {
+                    alert("Cannot reach server. Use vercel dev for local API.");
+                } finally {
+                    setAppLoading(false);
+                }
+            })();
         });
 
         document
@@ -237,9 +333,17 @@
                 document.getElementById("morning-name-error"),
                 );
             }
-            const g = e.target.closest(".input-group");
-            if (g) clearGroupError(g);
-            clearBlockError(document.getElementById("morning-plan-empty-error"));
+            if (e.target.closest("#morning-plan-list")) {
+                document
+                    .querySelectorAll("#morning-plan-list .input-group")
+                    .forEach(clearGroupError);
+                clearBlockError(
+                    document.getElementById("morning-plan-empty-error"),
+                );
+            } else {
+                const g = e.target.closest(".input-group");
+                if (g) clearGroupError(g);
+            }
         });
 
         const pageDaily = document.getElementById("page-daily");
@@ -250,14 +354,64 @@
                 document.getElementById("daily-name-error"),
                 );
             }
-            const g = e.target.closest(".input-group");
-            if (g) clearGroupError(g);
-            clearBlockError(document.getElementById("daily-plan-actual-error"));
+            const actualBlock = e.target.closest(".actual-block");
+            if (actualBlock) {
+                actualBlock
+                    .querySelectorAll(".input-group")
+                    .forEach(clearGroupError);
+                clearBlockError(
+                    document.getElementById("daily-plan-actual-error"),
+                );
+            } else {
+                const g = e.target.closest(".input-group");
+                if (g) clearGroupError(g);
+                clearBlockError(
+                    document.getElementById("daily-plan-actual-error"),
+                );
+            }
+
+            if (e.target.closest("#plan-list")) {
+                clearBlockError(document.getElementById("daily-plan-error"));
+                document
+                    .querySelectorAll("#plan-list .input-group")
+                    .forEach(clearGroupError);
+            }
+            if (e.target.closest("#next-list")) {
+                clearBlockError(document.getElementById("daily-next-error"));
+                document
+                    .querySelectorAll("#next-list .input-group")
+                    .forEach(clearGroupError);
+            }
         });
         pageDaily.addEventListener("change", function (e) {
-            const g = e.target.closest(".input-group");
-            if (g) clearGroupError(g);
-            clearBlockError(document.getElementById("daily-plan-actual-error"));
+            const actualBlock = e.target.closest(".actual-block");
+            if (actualBlock) {
+                actualBlock
+                    .querySelectorAll(".input-group")
+                    .forEach(clearGroupError);
+                clearBlockError(
+                    document.getElementById("daily-plan-actual-error"),
+                );
+            } else {
+                const g = e.target.closest(".input-group");
+                if (g) clearGroupError(g);
+                clearBlockError(
+                    document.getElementById("daily-plan-actual-error"),
+                );
+            }
+
+            if (e.target.closest("#plan-list")) {
+                clearBlockError(document.getElementById("daily-plan-error"));
+                document
+                    .querySelectorAll("#plan-list .input-group")
+                    .forEach(clearGroupError);
+            }
+            if (e.target.closest("#next-list")) {
+                clearBlockError(document.getElementById("daily-next-error"));
+                document
+                    .querySelectorAll("#next-list .input-group")
+                    .forEach(clearGroupError);
+            }
         });
 
         document.getElementById("choose-logout").addEventListener("click", logout);
@@ -320,6 +474,12 @@
         .getElementById("morning-submit")
         .addEventListener("click", onMorningSubmit);
         document.getElementById("submit").addEventListener("click", onDailySubmit);
+        document
+            .getElementById("morning-get-data")
+            .addEventListener("click", onMorningGetData);
+        document
+            .getElementById("daily-get-data")
+            .addEventListener("click", onDailyGetData);
 
         document
         .getElementById("confirm-download-btn")
@@ -458,6 +618,206 @@
             list.children.length === 0 ? "inline-flex" : "none";
     }
 
+    function collectMorningFormData() {
+        const nameEl = document.getElementById("morning-name");
+        const name = nameEl ? nameEl.value : "";
+        const plans = Array.from(
+            document.querySelectorAll('input[name="morning-plan[]"]'),
+        ).map((input) => input.value);
+        return { v: DATA_VERSION, name, plans };
+    }
+
+    function collectDailyFormData() {
+        const nameEl = document.querySelector('input[name="name"]');
+        const name = nameEl ? nameEl.value : "";
+        const plans = Array.from(
+            document.querySelectorAll('input[name="plan[]"]'),
+        ).map((input) => input.value);
+        const actuals = Array.from(
+            document.querySelectorAll("#actuals-list .actual-block"),
+        ).map((block) => ({
+            title: block.querySelector('input[name="title[]"]')?.value ?? "",
+            branch: block.querySelector('input[name="branch[]"]')?.value ?? "",
+            deadline: block.querySelector('input[name="deadline[]"]')?.value ?? "",
+            status: block.querySelector('select[name="status[]"]')?.value ??
+                "in-progress",
+            progress: block.querySelector('input[name="progress[]"]')?.value ?? "",
+        }));
+        const next = Array.from(
+            document.querySelectorAll('input[name="next[]"]'),
+        ).map((input) => input.value);
+        const problems = Array.from(
+            document.querySelectorAll('input[name="problem[]"]'),
+        ).map((input) => input.value);
+        return { v: DATA_VERSION, name, plans, actuals, next, problems };
+    }
+
+    function applyMorningFormData(data) {
+        if (!data || data.v !== DATA_VERSION) return false;
+        const nameEl = document.getElementById("morning-name");
+        if (nameEl) nameEl.value = typeof data.name === "string" ? data.name : "";
+        const list = document.getElementById("morning-plan-list");
+        if (!list) return false;
+        list.innerHTML = "";
+        const plans = Array.isArray(data.plans) ? data.plans : [];
+        const n = Math.max(1, plans.length);
+        for (let i = 0; i < n; i++) addMorningPlan();
+        list.querySelectorAll('input[name="morning-plan[]"]').forEach(
+            (input, i) => {
+                if (plans[i] != null) input.value = String(plans[i]);
+            },
+        );
+        return true;
+    }
+
+    function applyDailyFormData(data) {
+        if (!data || data.v !== DATA_VERSION) return false;
+        const nameEl = document.querySelector('input[name="name"]');
+        if (nameEl) nameEl.value = typeof data.name === "string" ? data.name : "";
+
+        const planList = document.getElementById("plan-list");
+        if (planList) {
+            planList.innerHTML = "";
+            const plans = Array.isArray(data.plans) ? data.plans : [];
+            const pn = Math.max(1, plans.length);
+            for (let i = 0; i < pn; i++) addPlanReport();
+            planList.querySelectorAll('input[name="plan[]"]').forEach(
+                (input, i) => {
+                    if (plans[i] != null) input.value = String(plans[i]);
+                },
+            );
+        }
+
+        const actualsList = document.getElementById("actuals-list");
+        if (actualsList) {
+            actualsList.innerHTML = "";
+            const actuals = Array.isArray(data.actuals) ? data.actuals : [];
+            const an = Math.max(1, actuals.length);
+            for (let i = 0; i < an; i++) addActualReport();
+            const blocks = actualsList.querySelectorAll(".actual-block");
+            actuals.forEach((a, i) => {
+                const block = blocks[i];
+                if (!block || !a) return;
+                const title = block.querySelector('input[name="title[]"]');
+                const branch = block.querySelector('input[name="branch[]"]');
+                const deadline = block.querySelector('input[name="deadline[]"]');
+                const status = block.querySelector('select[name="status[]"]');
+                const progress = block.querySelector('input[name="progress[]"]');
+                if (title) title.value = a.title != null ? String(a.title) : "";
+                if (branch) branch.value = a.branch != null ? String(a.branch) : "";
+                if (deadline) {
+                    deadline.value = a.deadline != null ? String(a.deadline) : "";
+                    deadline.removeAttribute("min");
+                }
+                if (status &&
+                    (a.status === "in-progress" || a.status === "complete")) {
+                    status.value = a.status;
+                }
+                if (progress) {
+                    progress.value = a.progress != null ? String(a.progress) : "";
+                }
+            });
+        }
+
+        const nextList = document.getElementById("next-list");
+        if (nextList) {
+            nextList.innerHTML = "";
+            const next = Array.isArray(data.next) ? data.next : [];
+            const nn = Math.max(1, next.length);
+            for (let i = 0; i < nn; i++) addNextReport();
+            nextList.querySelectorAll('input[name="next[]"]').forEach(
+                (input, i) => {
+                    if (next[i] != null) input.value = String(next[i]);
+                },
+            );
+        }
+
+        const probList = document.getElementById("problems-list");
+        if (probList) {
+            probList.innerHTML = "";
+            const problems = Array.isArray(data.problems) ? data.problems : [];
+            problems.forEach((text) => {
+                const t = String(text ?? "").trim();
+                if (!t) return;
+                addProblemReport();
+                const inputs = probList.querySelectorAll(
+                    'input[name="problem[]"]',
+                );
+                const last = inputs[inputs.length - 1];
+                if (last) last.value = t;
+            });
+            updateProblemState();
+        }
+
+        return true;
+    }
+
+    async function onMorningGetData() {
+        clearMorningFormErrors();
+        if (!sessionStorage.getItem(SS_TOKEN)) {
+            window.alert("Log in to load your morning report from the server.");
+            return;
+        }
+        setAppLoading(true);
+        try {
+            const res = await authFetch("/api/morning-report");
+            const payload = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                window.alert(
+                    "Please log in again to load your morning report from the server.",
+                );
+                return;
+            }
+            if (res.status === 404) {
+                window.alert("No morning report saved on the server yet.");
+                return;
+            }
+            if (res.ok && payload.ok && payload.data) {
+                if (applyMorningFormData(payload.data)) return;
+                window.alert("Saved data could not be loaded.");
+                return;
+            }
+            window.alert("Could not load data from the server.");
+        } catch (e) {
+            window.alert("Could not load data from the server.");
+        } finally {
+            setAppLoading(false);
+        }
+    }
+
+    async function onDailyGetData() {
+        clearDailyFormErrors();
+        if (!sessionStorage.getItem(SS_TOKEN)) {
+            window.alert("Log in to load your daily report from the server.");
+            return;
+        }
+        setAppLoading(true);
+        try {
+            const res = await authFetch("/api/daily-report");
+            const payload = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                window.alert(
+                    "Please log in again to load your daily report from the server.",
+                );
+                return;
+            }
+            if (res.status === 404) {
+                window.alert("No daily report saved on the server yet.");
+                return;
+            }
+            if (res.ok && payload.ok && payload.data) {
+                if (applyDailyFormData(payload.data)) return;
+                window.alert("Saved data could not be loaded.");
+                return;
+            }
+            window.alert("Could not load data from the server.");
+        } catch (e) {
+            window.alert("Could not load data from the server.");
+        } finally {
+            setAppLoading(false);
+        }
+    }
+
     function addActualReport() {
         const list = document.getElementById("actuals-list");
         if (checkMax(list)) return;
@@ -476,7 +836,7 @@
 
         div.innerHTML = `
         <div class="actual-header-row">
-            <div class="actual-header" id="actual-header">
+            <div class="actual-header">
                 <div class="input-group full-width">
                     <input type="text" name="title[]" placeholder="Task title" autocomplete="off"/>
                     <i class="fas fa-heading icon"></i>
@@ -545,26 +905,16 @@
         const planInputs = document.querySelectorAll(
             'input[name="morning-plan[]"]',
         );
-        const hasValue = (inputs) =>
-        Array.from(inputs).some((input) => input.value.trim() !== "");
+        const NameGroup = document.getElementById("morning-name-group");
+        const NameError = document.getElementById("morning-name-error");
+        const PlanError = document.getElementById("morning-plan-empty-error");
 
-        if (!name) {
-            setNameFieldError(
-                document.getElementById("morning-name-group"),
-                document.getElementById("morning-name-error"),
-                "Please enter a reporter name.",
-            );
-            return;
-        }
-        if (!hasValue(planInputs)) {
-            const planList = document.getElementById("morning-plan-list");
-            const groups = planList.querySelectorAll(".input-group");
-            for (let i = 0; i < groups.length; i++) {
-                setNameFieldError(groups[i], document.getElementById("morning-plan-empty-error"), "Add at least one plan item with text.");
-            }
-            return;
-        }
+        const isValidName = validateName(name, NameGroup, NameError);
+        if (!isValidName) return;
+        const isValidPlan = validateItems(planInputs, PlanError, "Add at least one plan item with text.");
+        if (!isValidPlan) return;
 
+        currentReportKind = "morning";
         currentReportContent = buildMorningReportString();
         document.getElementById("modal-preview-content").textContent =
         currentReportContent;
@@ -573,7 +923,8 @@
 
     function onDailySubmit() {
         clearDailyFormErrors();
-        const name = document.querySelector('input[name="name"]');
+        const nameEl = document.querySelector('input[name="name"]');
+        const name = nameEl ? nameEl.value.trim() : "";
         const planInputs = document.querySelectorAll('input[name="plan[]"]');
         const titleInputs = document.querySelectorAll('input[name="title[]"]');
         const statusInputs = document.querySelectorAll('select[name="status[]"]');
@@ -581,35 +932,20 @@
             'input[name="progress[]"]',
         );
         const nextInputs = document.querySelectorAll('input[name="next[]"]');
-        const hasValue = (inputs) =>
-        Array.from(inputs).some((input) => input.value.trim() !== "");
+        const NameGroup = document.getElementById("daily-name-group");
+        const NameError = document.getElementById("daily-name-error");
+        const PlanError = document.getElementById("daily-plan-error");
+        const TitleError = document.getElementById("daily-plan-actual-error");
+        const NextError = document.getElementById("daily-next-error");
 
-        if (!name.value.trim()) {
-            setNameFieldError(
-                document.getElementById("daily-name-group"),
-                document.getElementById("daily-name-error"),
-                "Please enter a reporter name.",
-            );
-            return;
-        }
+        const isValidName = validateName(name, NameGroup, NameError);
+        if (!isValidName) return;
 
-        if (!hasValue(planInputs)) {
-            const planList = document.getElementById("plan-list");
-            const groups = planList.querySelectorAll(".input-group");
-            for (let i = 0; i < groups.length; i++) {
-                setNameFieldError(groups[i], document.getElementById("daily-plan-error"), "Add at least one plan item with text.");
-            };
-            return;
-        }
+        const isValidPlan = validateItems(planInputs, PlanError, "Add at least one plan item with text.");
+        if (!isValidPlan) return;
 
-        if (!hasValue(titleInputs)) {
-            const actualList = document.getElementById("actual-header");
-            const groups = actualList.querySelectorAll(".input-group");
-            for (let i = 0; i < groups.length; i++) {
-                setNameFieldError(groups[i], document.getElementById("daily-plan-actual-error"), "Add at least one actual task title with text.");
-            };
-            return;
-        };
+        const isValidTitle = validateItems(titleInputs, TitleError, "Please enter a title for each task.");
+        if (!isValidTitle) return;
 
         for (let i = 0; i < progressInputs.length; i++) {
             const progressVal = progressInputs[i].value.trim();
@@ -651,19 +987,45 @@
             }
         }
 
-        if (!hasValue(nextInputs)) {
-            const nextList = document.getElementById("next-list");
-            const groups = nextList.querySelectorAll(".input-group");
-            for (let i = 0; i < groups.length; i++) {
-                setNameFieldError(groups[i], document.getElementById("daily-next-error"), "Add at least one next item with text.");
-            };
-            return;
-        }
+        const isValidNext = validateItems(nextInputs, NextError, "Add at least one next item with text.");
+        if (!isValidNext) return;
 
+        currentReportKind = "daily";
         currentReportContent = buildReportString();
         document.getElementById("modal-preview-content").textContent =
         currentReportContent;
         toggleModal(true);
+    }
+
+    function validateName(name, nameGroup, nameError) {
+        if (!name) {
+            setNameFieldError(
+                nameGroup,
+                nameError,
+                "Please enter a reporter name.",
+            );
+            return false;
+        }
+        return true;
+    }
+
+    function validateItems(
+        inputs,
+        error,
+        message
+    ) {
+        for (let i = 0; i < inputs.length; i++) {
+            if (!inputs[i].value.trim()) {
+                const group = inputs[i].closest(".input-group");
+                setNameFieldError(
+                    group,
+                    error,
+                    message,
+                );
+                return false;
+            }
+        }
+        return true;
     }
 
     function buildReportString() {
@@ -729,18 +1091,74 @@
         return content;
     }
 
-    function onConfirmDownload() {
-        const blob = new Blob([currentReportContent], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        const dateStr = new Date().toISOString().split("T")[0];
-        link.download = `report_${dateStr}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        toggleModal(false);
+    async function onConfirmDownload() {
+        const doDownload = () => {
+            const blob = new Blob([currentReportContent], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            const dateStr = new Date().toISOString().split("T")[0];
+            const base =
+                currentReportKind === "morning" ? "morning-report" : "report";
+            link.download = `${base}_${dateStr}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            toggleModal(false);
+        };
+
+        if (currentReportKind === "morning" && sessionStorage.getItem(SS_TOKEN)) {
+            setAppLoading(true);
+            try {
+                const res = await authFetch("/api/morning-report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(collectMorningFormData()),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!data.ok) {
+                    window.alert(
+                        data.error ||
+                            "Could not save morning report to the server.",
+                    );
+                    return;
+                }
+                doDownload();
+            } catch (e) {
+                window.alert("Could not save morning report to the server.");
+            } finally {
+                setAppLoading(false);
+            }
+            return;
+        }
+
+        if (currentReportKind === "daily" && sessionStorage.getItem(SS_TOKEN)) {
+            setAppLoading(true);
+            try {
+                const res = await authFetch("/api/daily-report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(collectDailyFormData()),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!data.ok) {
+                    window.alert(
+                        data.error ||
+                            "Could not save daily report to the server.",
+                    );
+                    return;
+                }
+                doDownload();
+            } catch (e) {
+                window.alert("Could not save daily report to the server.");
+            } finally {
+                setAppLoading(false);
+            }
+            return;
+        }
+
+        doDownload();
     }
 
     const modal = document.getElementById("confirm-modal");
