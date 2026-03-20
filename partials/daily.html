@@ -1,0 +1,103 @@
+    <!-- Daily report (full form) -->
+    <section id="page-daily" class="page">
+        <div class="container">
+            <div class="report-top-bar">
+                <button type="button" class="top-bar-btn back-btn" data-back>
+                    <i class="fas fa-arrow-left"></i>
+                    Back
+                </button>
+                <div class="report-switch" role="tablist" aria-label="Report type">
+                    <button type="button" class="switch-btn" data-switch="morning">Morning</button>
+                    <button type="button" class="switch-btn active" data-switch="daily">Daily</button>
+                </div>
+                <button type="button" class="top-bar-btn logout-btn" data-logout>
+                    <i class="fas fa-right-from-bracket"></i>
+                    Logout
+                </button>
+            </div>
+
+            <div class="header">
+                <div class="logo">
+                    <i class="fas fa-clipboard-check"></i>
+                    Q-PASS
+                </div>
+                <div class="subtitle">Daily Report Generator</div>
+            </div>
+
+            <div class="card">
+                <div class="section">
+                    <div class="input-group" id="daily-name-group">
+                        <input type="text" id="name" name="name" placeholder="Reporter Name" autocomplete="name" />
+                        <i class="fas fa-user icon"></i>
+                    </div>
+                    <p class="field-error field-error-block" id="daily-name-error" role="alert"></p>
+                </div>
+
+                <div class="section" id="daily-plan-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <i class="fas fa-bullseye"></i>
+                            Plan
+                        </div>
+                        <button type="button" class="add-btn add-plan" title="Add plan item">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="plan-list"></div>
+                    <p class="field-error field-error-block" id="daily-plan-error" role="alert"></p>
+                </div>
+
+                <div class="section" id="daily-actual-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <i class="fas fa-list-check"></i>
+                            Actual
+                        </div>
+                        <button type="button" class="add-btn add-actual" title="Add actual">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="actuals-list"></div>
+                    <p class="field-error field-error-block" id="daily-plan-actual-error" role="alert"></p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <i class="fas fa-forward"></i>
+                            Next
+                        </div>
+                        <button type="button" class="add-btn add-next" title="Add next">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="next-list"></div>
+                    <p class="field-error field-error-block" id="daily-next-error" role="alert"></p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <i class="fas fa-triangle-exclamation"></i>
+                            Problem
+                        </div>
+                        <button type="button" class="add-btn add-problem" title="Add problem">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="problems-list"></div>
+                    <div id="no-problems-msg" class="status-label nothing">
+                        <i class="fas fa-check-circle"></i>
+                        Current Status: Nothing
+                    </div>
+                </div>
+
+                <button type="button" class="submit-btn" id="submit">
+                    <span>Generate report</span>
+                    <i class="fas fa-download"></i>
+                </button>
+            </div>
+
+            <div class="footer">Powered by Q-PASS © <span id="footer-year"></span></div>
+        </div>
+    </section>

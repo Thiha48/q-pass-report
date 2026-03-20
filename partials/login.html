@@ -1,0 +1,35 @@
+<!-- Login -->
+<section id="page-login" class="page page-login is-active">
+    <div class="container">
+        <div class="card card-compact">
+            <div class="header header-login" >
+                <div class="logo">
+                    <i class="fas fa-clipboard-check"></i>
+                    Q-PASS
+                </div>
+                <div class="subtitle">Sign in to continue</div>
+                <p class="login-version" id="app-version"></p>
+            </div>
+            <form id="login-form" novalidate>
+                <div class="input-group-block">
+                    <div class="input-group" id="login-user-group">
+                        <input type="text" id="login-user" name="login-user" placeholder="Username" autocomplete="username" />
+                        <i class="fas fa-user icon"></i>
+                    </div>
+                    <p class="field-error field-error-block" id="login-user-error" role="alert"></p>
+                </div>
+                <div class="input-group-block">
+                    <div class="input-group" id="login-pass-group">
+                        <input type="password" id="login-pass" name="login-pass" placeholder="Password" autocomplete="current-password" />
+                        <i class="fas fa-lock icon"></i>
+                    </div>
+                    <p class="field-error field-error-block" id="login-pass-error" role="alert"></p>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span>Login</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</section>

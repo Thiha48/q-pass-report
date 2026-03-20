@@ -1,0 +1,58 @@
+    <!-- Morning report -->
+    <section id="page-morning" class="page">
+        <div class="container">
+            <div class="report-top-bar">
+                <button type="button" class="top-bar-btn back-btn" data-back>
+                    <i class="fas fa-arrow-left"></i>
+                    Back
+                </button>
+                <div class="report-switch" role="tablist" aria-label="Report type">
+                    <button type="button" class="switch-btn active" data-switch="morning">Morning</button>
+                    <button type="button" class="switch-btn" data-switch="daily">Daily</button>
+                </div>
+                <button type="button" class="top-bar-btn logout-btn" data-logout>
+                    <i class="fas fa-right-from-bracket"></i>
+                    Logout
+                </button>
+            </div>
+
+            <div class="header header-morning">
+                <div class="logo" style="font-size: 1.75rem">
+                    <i class="fas fa-sun"></i>
+                    Morning report
+                </div>
+                <div class="subtitle">Reporter name &amp; plan</div>
+            </div>
+
+            <div class="card">
+                <div class="section">
+                    <div class="input-group" id="morning-name-group">
+                        <input type="text" id="morning-name" name="morning-name" placeholder="Reporter Name" autocomplete="name" />
+                        <i class="fas fa-user icon"></i>
+                    </div>
+                    <p class="field-error field-error-block" id="morning-name-error" role="alert"></p>
+                </div>
+
+                <div class="section" id="morning-plan-section">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <i class="fas fa-bullseye"></i>
+                            Plan
+                        </div>
+                        <button type="button" class="add-btn add-morning-plan" title="Add plan item">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="morning-plan-list"></div>
+                    <p class="field-error field-error-block" id="morning-plan-empty-error" role="alert"></p>
+                </div>
+
+                <button type="button" class="submit-btn" id="morning-submit">
+                    <span>Generate report</span>
+                    <i class="fas fa-download"></i>
+                </button>
+            </div>
+
+            <div class="footer">Powered by Q-PASS © <span id="footer-year-morning"></span></div>
+        </div>
+    </section>
