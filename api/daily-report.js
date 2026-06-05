@@ -96,6 +96,7 @@ module.exports = async function handler(req, res) {
                 data: {
                     v: doc.v,
                     name: doc.name,
+                    location: doc.location || "",
                     plans: doc.plans,
                     actuals: doc.actuals,
                     next: doc.next,
@@ -114,6 +115,7 @@ module.exports = async function handler(req, res) {
             }
 
             const name = typeof body.name === "string" ? body.name.trim() : "";
+            const location = body.location;
             const plans = Array.isArray(body.plans) ?
                 body.plans.map((p) => String(p ?? "")) :
                 [];
@@ -147,6 +149,7 @@ module.exports = async function handler(req, res) {
                 userId,
                 v,
                 name,
+                location,
                 plans,
                 actuals,
                 next,

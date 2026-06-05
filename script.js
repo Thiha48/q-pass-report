@@ -1,11 +1,12 @@
 (function() {
     "use strict";
-    const APP_VERSION = "v3.0.1";
+    const APP_VERSION = "v3.0.2";
     const PARTIALS = ["login", "morning", "daily"];
     const MAX_ITEMS = 7;
     const MAX_PROGRESS_ITEMS = 3;
     const DATA_VERSION = 1;
     const SS_TOKEN = "qp_token";
+    const SS_USERNAME = "qp_username";
 
     function setAppLoading(active) {
         const el = document.getElementById("app-loading");
@@ -134,6 +135,9 @@
         syncReportSwitch(
             name === "morning" ? "morning" : name === "daily" ? "daily" : null,
         );
+        if (name === "morning" || name === "daily") {
+            applyStoredUsername();
+        }
     }
 
     function syncReportSwitch(active) {
@@ -145,12 +149,95 @@
         });
     }
 
+    function resetNameEditButton(editBtnId) {
+        const editBtn = document.getElementById(editBtnId);
+        if (!editBtn) return;
+        editBtn.classList.remove("is-active");
+        const icon = editBtn.querySelector("i");
+        if (icon) icon.className = "fas fa-pen";
+        editBtn.title = "Edit name";
+        editBtn.setAttribute("aria-label", "Edit name");
+    }
+
+    function setNameFieldLocked(nameEl, editBtnId, locked) {
+        if (!nameEl) return;
+        nameEl.readOnly = locked;
+        nameEl.classList.toggle("readonly", locked);
+        if (locked) resetNameEditButton(editBtnId);
+    }
+
+    function setupNameEditToggle(nameInputId, editBtnId) {
+        const nameEl = document.getElementById(nameInputId);
+        const editBtn = document.getElementById(editBtnId);
+        if (!nameEl || !editBtn) return;
+
+        editBtn.addEventListener("click", function () {
+            if (nameEl.readOnly) {
+                nameEl.readOnly = false;
+                nameEl.classList.remove("readonly");
+                nameEl.focus();
+                editBtn.classList.add("is-active");
+                const icon = editBtn.querySelector("i");
+                if (icon) icon.className = "fas fa-check";
+                editBtn.title = "Done editing";
+                editBtn.setAttribute("aria-label", "Done editing");
+            } else {
+                setNameFieldLocked(nameEl, editBtnId, true);
+            }
+        });
+    }
+
+    function formatReporterLine(name, location) {
+        const trimmedName = String(name || "").trim();
+        const trimmedLocation = String(location || "").trim();
+        if (!trimmedName) return "";
+        if (!trimmedLocation) return `■ ${trimmedName}`;
+        return `■ ${trimmedName}【${trimmedLocation}】`;
+    }
+
+    function applyStoredUsername() {
+        const username = sessionStorage.getItem(SS_USERNAME);
+        const morningName = document.getElementById("morning-name");
+        const dailyName = document.querySelector('input[name="name"]');
+
+        if (username) {
+            if (morningName) {
+                morningName.value = username;
+                setNameFieldLocked(morningName, "morning-name-edit", true);
+            }
+            if (dailyName) {
+                dailyName.value = username;
+                setNameFieldLocked(dailyName, "daily-name-edit", true);
+            }
+        } else {
+            if (morningName) setNameFieldLocked(morningName, "morning-name-edit", false);
+            if (dailyName) setNameFieldLocked(dailyName, "daily-name-edit", false);
+        }
+    }
+
+        document.addEventListener('click', function(e) {
+            const label = e.target.closest('.location-toggle-group .toggle-btn');
+            if (!label) return;
+
+            e.preventDefault(); 
+
+            const radio = label.previousElementSibling; 
+            if (radio && radio.type === 'radio') {
+                radio.checked = true;
+            }
+        });
+
     function resetReportForms() {
         clearMorningFormErrors();
         clearDailyFormErrors();
 
         const morningName = document.getElementById("morning-name");
         if (morningName) morningName.value = "";
+        resetNameEditButton("morning-name-edit");
+
+        const morningDefaultRadio = document.getElementById("morning-office");
+        if (morningDefaultRadio) morningDefaultRadio.checked = true;
+
         const morningList = document.getElementById("morning-plan-list");
         if (morningList) {
             morningList.innerHTML = "";
@@ -160,6 +247,11 @@
 
         const dailyName = document.querySelector('input[name="name"]');
         if (dailyName) dailyName.value = "";
+        resetNameEditButton("daily-name-edit");
+
+        const dailyDefaultRadio = document.getElementById("daily-office");
+        if (dailyDefaultRadio) dailyDefaultRadio.checked = true;
+
         const planList = document.getElementById("plan-list");
         if (planList) {
             planList.innerHTML = "";
@@ -183,10 +275,12 @@
 
         currentReportContent = "";
         toggleModal(false);
+        applyStoredUsername();
     }
 
     function logout() {
         sessionStorage.removeItem(SS_TOKEN);
+        sessionStorage.removeItem(SS_USERNAME);
         const pass = document.getElementById("login-pass");
         if (pass) pass.value = "";
         resetReportForms();
@@ -298,6 +392,7 @@
                         return;
                     }
                     sessionStorage.setItem(SS_TOKEN, data.token);
+                    sessionStorage.setItem(SS_USERNAME, data.username);
                     resetReportForms();
                     showPage("choose");
                 } catch (err) {
@@ -326,6 +421,10 @@
         });
 
         const pageMorning = document.getElementById("page-morning");
+        applyStoredUsername();
+        setupNameEditToggle("morning-name", "morning-name-edit");
+        setupNameEditToggle("name", "daily-name-edit");
+
         pageMorning.addEventListener("input", function (e) {
             if (e.target.id === "morning-name") {
                 clearNameFieldError(
@@ -333,6 +432,7 @@
                 document.getElementById("morning-name-error"),
                 );
             }
+
             if (e.target.closest("#morning-plan-list")) {
                 document
                     .querySelectorAll("#morning-plan-list .input-group")
@@ -343,6 +443,14 @@
             } else {
                 const g = e.target.closest(".input-group");
                 if (g) clearGroupError(g);
+            }
+        });
+
+        pageMorning.addEventListener("change", function (e) {
+            if (e.target.name === "morning-location") {
+                clearNameFieldError(
+                    document.getElementById("morning-location-group"),
+                );
             }
         });
 
@@ -385,6 +493,13 @@
         });
         pageDaily.addEventListener("change", function (e) {
             const actualBlock = e.target.closest(".actual-block");
+
+            if (e.target.name === "daily-location") {
+                clearNameFieldError(
+                    document.getElementById("daily-location-group"),
+                );
+            }
+
             if (actualBlock) {
                 actualBlock
                     .querySelectorAll(".input-group")
@@ -621,15 +736,19 @@
     function collectMorningFormData() {
         const nameEl = document.getElementById("morning-name");
         const name = nameEl ? nameEl.value : "";
+        const location = document.querySelector('input[name="morning-location"]:checked')?.value || "Office";
+
         const plans = Array.from(
             document.querySelectorAll('input[name="morning-plan[]"]'),
         ).map((input) => input.value);
-        return { v: DATA_VERSION, name, plans };
+        return { v: DATA_VERSION, name, location, plans };
     }
 
     function collectDailyFormData() {
         const nameEl = document.querySelector('input[name="name"]');
         const name = nameEl ? nameEl.value : "";
+        const location = document.querySelector('input[name="daily-location"]:checked')?.value || "Office";
+
         const plans = Array.from(
             document.querySelectorAll('input[name="plan[]"]'),
         ).map((input) => input.value);
@@ -649,13 +768,20 @@
         const problems = Array.from(
             document.querySelectorAll('input[name="problem[]"]'),
         ).map((input) => input.value);
-        return { v: DATA_VERSION, name, plans, actuals, next, problems };
+        return { v: DATA_VERSION, name, location, plans, actuals, next, problems };
     }
 
     function applyMorningFormData(data) {
         if (!data || data.v !== DATA_VERSION) return false;
         const nameEl = document.getElementById("morning-name");
         if (nameEl) nameEl.value = typeof data.name === "string" ? data.name : "";
+        const locationEl = document.querySelector('input[name="morning-location"]:checked');
+        if (locationEl) {
+            locationEl.value = data.location;
+        }
+        if (sessionStorage.getItem(SS_USERNAME)) {
+            setNameFieldLocked(nameEl, "morning-name-edit", true);
+        }
         const list = document.getElementById("morning-plan-list");
         if (!list) return false;
         list.innerHTML = "";
@@ -674,6 +800,14 @@
         if (!data || data.v !== DATA_VERSION) return false;
         const nameEl = document.querySelector('input[name="name"]');
         if (nameEl) nameEl.value = typeof data.name === "string" ? data.name : "";
+        const locationEl = document.querySelector('input[name="daily-location"]:checked');
+        
+        if (locationEl) {
+            locationEl.value = data.location;
+        }
+        if (sessionStorage.getItem(SS_USERNAME)) {
+            setNameFieldLocked(nameEl, "daily-name-edit", true);
+        }
 
         const planList = document.getElementById("plan-list");
         if (planList) {
@@ -884,12 +1018,13 @@
     function buildMorningReportString() {
         const nameEl = document.getElementById("morning-name");
         const name = nameEl ? nameEl.value.trim() : "";
+        const location = document.querySelector('input[name="morning-location"]:checked')?.value || "Office";
         const planInputs = document.querySelectorAll(
             'input[name="morning-plan[]"]',
         );
 
         let content = "";
-        content += `■ ${name}\n`;
+        content += `${formatReporterLine(name, location)}\n`;
         content += `Plan\n`;
         planInputs.forEach((input) => {
             const val = input.value.trim();
@@ -902,11 +1037,13 @@
         clearMorningFormErrors();
         const nameEl = document.getElementById("morning-name");
         const name = nameEl ? nameEl.value.trim() : "";
+        const location = document.querySelector('input[name="morning-location"]:checked')?.value || "Office";
         const planInputs = document.querySelectorAll(
             'input[name="morning-plan[]"]',
         );
         const NameGroup = document.getElementById("morning-name-group");
         const NameError = document.getElementById("morning-name-error");
+        const LocationGroup = document.getElementById("morning-location-group");
         const PlanError = document.getElementById("morning-plan-empty-error");
 
         const isValidName = validateName(name, NameGroup, NameError);
@@ -925,6 +1062,7 @@
         clearDailyFormErrors();
         const nameEl = document.querySelector('input[name="name"]');
         const name = nameEl ? nameEl.value.trim() : "";
+        const location = document.querySelector('input[name="daily-location"]:checked')?.value || "Office";
         const planInputs = document.querySelectorAll('input[name="plan[]"]');
         const titleInputs = document.querySelectorAll('input[name="title[]"]');
         const statusInputs = document.querySelectorAll('select[name="status[]"]');
@@ -934,6 +1072,7 @@
         const nextInputs = document.querySelectorAll('input[name="next[]"]');
         const NameGroup = document.getElementById("daily-name-group");
         const NameError = document.getElementById("daily-name-error");
+        const LocationGroup = document.getElementById("daily-location-group");
         const PlanError = document.getElementById("daily-plan-error");
         const TitleError = document.getElementById("daily-plan-actual-error");
         const NextError = document.getElementById("daily-next-error");
@@ -1030,6 +1169,7 @@
 
     function buildReportString() {
         const name = document.querySelector('input[name="name"]');
+        const location = document.querySelector('input[name="daily-location"]:checked')?.value || "Office";
         const planInputs = document.querySelectorAll('input[name="plan[]"]');
         const nextInputs = document.querySelectorAll('input[name="next[]"]');
         const problemInputs = document.querySelectorAll('input[name="problem[]"]');
@@ -1044,7 +1184,7 @@
         );
 
         let content = "";
-        content += `■ ${name.value.trim()}\n`;
+        content += `${formatReporterLine(name ? name.value.trim() : "", location)}\n`;
 
         content += `Plan\n`;
         planInputs.forEach((input) => {

@@ -25,12 +25,28 @@
             </div>
 
             <div class="card">
-                <div class="section">
-                    <div class="input-group" id="daily-name-group">
-                        <input type="text" id="name" name="name" placeholder="Reporter Name" autocomplete="name" />
-                        <i class="fas fa-user icon"></i>
+                <div class="section reporter-section">
+                    <div class="reporter-name-row">
+                        <div class="input-group reporter-name-group" id="daily-name-group">
+                            <input type="text" id="name" name="name" placeholder="Reporter Name" autocomplete="name" />
+                            <i class="fas fa-user icon"></i>
+                        </div>
+                        <button type="button" class="name-edit-btn" id="daily-name-edit" title="Edit name" aria-label="Edit name">
+                            <i class="fas fa-pen"></i>
+                        </button>
                     </div>
                     <p class="field-error field-error-block" id="daily-name-error" role="alert"></p>
+                    <div class="location-toggle-group" id="daily-location-group">
+                        <input type="radio" id="daily-office" name="daily-location" value="Office" checked>
+                        <label for="daily-office" class="toggle-btn">
+                            <i class="fas fa-building icon"></i> Office
+                        </label>
+
+                        <input type="radio" id="daily-wfh" name="daily-location" value="WFH">
+                        <label for="daily-wfh" class="toggle-btn">
+                            <i class="fas fa-house icon"></i> WFH 
+                        </label>
+                    </div>
                 </div>
 
                 <div class="section" id="daily-plan-section">

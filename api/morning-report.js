@@ -80,6 +80,7 @@ module.exports = async function handler(req, res) {
                 data: {
                     v: doc.v,
                     name: doc.name,
+                    location: doc.location || "",
                     plans: doc.plans,
                     createdAt: doc.createdAt ? doc.createdAt.toISOString() : null,
                 },
@@ -95,6 +96,7 @@ module.exports = async function handler(req, res) {
             }
 
             const name = typeof body.name === "string" ? body.name.trim() : "";
+            const location = body.location;
             const plans = Array.isArray(body.plans) ?
                 body.plans.map((p) => String(p ?? "")) :
                 [];
@@ -103,6 +105,7 @@ module.exports = async function handler(req, res) {
             if (!name) {
                 return json(res, 400, { ok: false, error: "Reporter name is required" });
             }
+
             const hasPlan = plans.some((p) => String(p).trim());
             if (!hasPlan) {
                 return json(res, 400, { ok: false, error: "At least one plan item is required" });
@@ -113,6 +116,7 @@ module.exports = async function handler(req, res) {
                 userId,
                 v,
                 name,
+                location,
                 plans,
                 createdAt: now,
             });

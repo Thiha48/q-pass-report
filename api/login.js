@@ -105,6 +105,7 @@ module.exports = async function handler(req, res) {
             ok: true,
             token,
             userId: String(user.id),
+            username: user.username,
         });
     } catch (err) {
         return json(res, 500, { ok: false, error: "Server error" });

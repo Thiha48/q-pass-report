@@ -387,6 +387,92 @@ body {
   margin-bottom: 16px;
 }
 
+.reporter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.reporter-name-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.reporter-name-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.name-edit-btn {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 52px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.name-edit-btn:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.name-edit-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.input-group input[readonly] {
+  cursor: default;
+  background: rgba(255, 255, 255, 0.75);
+  color: #555;
+}
+
+.location-toggle-group {
+    display: flex;
+    background-color: rgba(0, 0, 0, 0.12);
+    padding: 6px;
+    border-radius: 16px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    margin-top: 25px;
+}
+
+.location-toggle-group input[type="radio"] {
+    display: none;
+}
+
+.location-toggle-group .toggle-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 40px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.9);
+    transition: all 0.2s ease-in-out;
+    border: 2px solid transparent;
+    user-select: none;
+    justify-content: center;
+}
+
+.location-toggle-group input[type="radio"]:checked + .toggle-btn {
+    background-color: #ffffff;
+    color: #1a365d;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
 .input-group {
   position: relative;
 }
